@@ -5,8 +5,10 @@
  */
 export class TaskRanker {
     rank(group, assessments) {
-        const scores = new Map(assessments.map(item => [item.id, item.score]));
-        const cardIds = group.cards.map(card => card.id);
+        const scores = new Map(
+            assessments.map((item) => [item.id, item.score]),
+        );
+        const cardIds = group.cards.map((card) => card.id);
         const ranked = [];
         const slots = [];
         for (const [index, id] of cardIds.entries()) {

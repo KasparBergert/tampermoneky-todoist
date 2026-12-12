@@ -7,32 +7,56 @@ export class LabelReader {
     parse(labels) {
         const entries = this.#collectValues(labels);
         return {
-            importance: this.#rating(entries.get('i')),
-            difficulty: this.#rating(entries.get('d')),
-            mental: this.#rating(entries.get('m')),
-            physical: this.#rating(entries.get('p')),
-            hours: this.#duration(entries.get('t')),
-            steps: this.#range(entries.get('s'), true)
+            importance: this.#rating(this.#single(entries.i)),
+            difficulty: this.#rating(this.#single(entries.d)),
+            energy: this.#energy(entries.e),
+            hours: this.#duration(this.#single(entries.t)),
+            steps: this.#range(this.#single(entries.s), true),
         };
     }
 
     #collectValues(labels) {
-        const entries = new Map();
+        const entries = {
+            i: new Set(),
+            d: new Set(),
+            e: new Set(),
+            t: new Set(),
+            s: new Set(),
+        };
         for (const raw of labels) {
-            const token = raw.trim().toLowerCase().replace(/^[@%]/, '');
-            // Normalize e7m and e2-5p to the same fields as legacy m7 and p2-5.
-            const label = token.replace(/^e(\d+(?:-\d+)?)([mp])$/, '$2$1');
-            const match = /^([idmpts])(\d+(?:\.\d+)?(?:-\d+(?:\.\d+)?)?[hm]?)$/.exec(label);
+            const label = raw.trim().toLowerCase().replace(/^[@%]/, "");
+            const match =
+                /^([idets])(\d+(?:\.\d+)?(?:-\d+(?:\.\d+)?)?[hmp]?)$/.exec(
+                    label,
+                );
             if (!match) continue;
-            const [, key, text] = match;
-            // Two different values for a field make it unknown.
-            if (entries.has(key) && entries.get(key) !== text) {
-                entries.set(key, undefined);
-            } else {
-                entries.set(key, text);
-            }
+            const [, category, value] = match;
+            entries[category].add(value);
         }
         return entries;
+    }
+
+    #single(values) {
+        if (values.size !== 1) return null;
+        return values.values().next().value;
+    }
+
+    #energy(values) {
+        const mental = new Set();
+        const physical = new Set();
+        for (const value of values) {
+            const match = /^(\d+(?:-\d+)?)([mp])$/.exec(value);
+            if (!match) continue;
+            const [, amount, type] = match;
+            if (type === "m") mental.add(amount);
+            if (type === "p") physical.add(amount);
+        }
+        const energy = {
+            mental: this.#rating(this.#single(mental)),
+            physical: this.#rating(this.#single(physical)),
+        };
+        if (energy.mental === null && energy.physical === null) return null;
+        return energy;
     }
 
     #range(text, integers) {
@@ -54,10 +78,10 @@ export class LabelReader {
     }
 
     #duration(text) {
-        if (!text || !/[hm]$/.test(text)) return null;
+        if (!(text && /[hm]$/.test(text))) return null;
         const range = this.#range(text.slice(0, -1), false);
         if (!range) return null;
-        const scale = text.endsWith('m') ? 60 : 1;
+        const scale = text.endsWith("m") ? 60 : 1;
         return { min: range.min / scale, max: range.max / scale };
     }
 }

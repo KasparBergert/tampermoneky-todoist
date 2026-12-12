@@ -3,11 +3,11 @@
  * @typedef {{id: string, labels: string[], finishBy: Date|null}} Card
  * @typedef {{id: string, cards: Card[]}} Group
  * @typedef {{min: number, max: number}} Estimate
+ * @typedef {{mental: number|null, physical: number|null}} Energy
  * @typedef {object} Factors
  * @property {number|null} importance
  * @property {number|null} difficulty
- * @property {number|null} mental
- * @property {number|null} physical
+ * @property {Energy|null} energy
  * @property {Estimate|null} hours
  * @property {Estimate|null} steps
  * @typedef {{id: string, score: number|null}} Assessment

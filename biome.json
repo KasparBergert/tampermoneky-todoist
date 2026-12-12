@@ -1,0 +1,61 @@
+{
+    "$schema": "https://biomejs.dev/schemas/2.6.10/schema.json",
+    "vcs": {
+        "enabled": false,
+        "clientKind": "git",
+        "useIgnoreFile": false
+    },
+    "files": { "ignoreUnknown": false, "includes": ["**", "!!dist"] },
+    "formatter": { "enabled": true, "indentStyle": "space", "indentWidth": 4 },
+    "linter": {
+        "enabled": true,
+        "rules": {
+            "preset": "recommended",
+            "complexity": {
+                "noExcessiveLinesPerFunction": {
+                    "level": "error",
+                    "options": { "maxLines": 60, "skipIifes": true }
+                },
+                "noExcessiveCognitiveComplexity": {
+                    "level": "warn",
+                    "options": { "maxAllowedComplexity": 12 }
+                },
+                "noExcessiveNestedCallbacks": {
+                    "level": "warn",
+                    "options": { "max": 3 }
+                },
+                "noForEach": "warn",
+                "noImplicitCoercions": "warn",
+                "useSimplifiedLogicExpression": "warn"
+            },
+            "correctness": {
+                "noUndeclaredDependencies": "error",
+                "noUndeclaredVariables": "error",
+                "noUnresolvedImports": "error",
+                "noUnusedFunctionParameters": "error",
+                "noUnusedImports": "error",
+                "noUnusedPrivateClassMembers": "error",
+                "noUnusedVariables": "error"
+            },
+            "style": {
+                "noNestedTernary": "error",
+                "noParameterAssign": "warn",
+                "noUselessElse": "warn",
+                "useConst": "error",
+                "useForOf": "warn"
+            },
+            "suspicious": {
+                "noEmptyBlockStatements": "error",
+                "noShadow": "warn",
+                "noVar": "error",
+                "useArraySortCompare": "error"
+            },
+            "performance": { "noAccumulatingSpread": "warn" }
+        }
+    },
+    "javascript": { "formatter": { "quoteStyle": "double" } },
+    "assist": {
+        "enabled": true,
+        "actions": { "source": { "organizeImports": "on" } }
+    }
+}

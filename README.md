@@ -4,11 +4,11 @@ This Tampermonkey userscript ranks visible Todoist tasks using labels and time l
 
 ## Install
 
-1. Download [todoist-priority.zip](dist/todoist-priority.zip) using GitHub’s **Download raw file** button. Leave it zipped.
-2. Open **Tampermonkey → Dashboard → Utilities → Import from file** and choose the ZIP.
+1. [Build the userscript locally](#build-from-source). Leave the ZIP intact.
+2. Open **Tampermonkey → Dashboard → Utilities → Import from file** and choose `dist/todoist-priority.zip`.
 3. Confirm the import, enable one copy of **Todoist · Personal priority** and reload Todoist.
 
-You can also paste [the standalone script](dist/todoist-priority.user.js) into Tampermonkey’s editor. Neither installation method needs Node.js or a server.
+You can also paste the contents of `dist/todoist-priority.user.js` into Tampermonkey’s editor. Node.js is only needed for the build.
 
 ## How to use
 
@@ -26,7 +26,7 @@ stay in place. Only browsers running the script show the new order.
 
 ## Ranking details
 
-Older labels like `%m7` and `%p2` still work. Conflicting values for one field make that field unknown.
+Energy labels start with `e` and end with `m` for mental or `p` for physical. Replace old labels like `%m7` and `%p2` with `%e7m` and `%e2p`. Conflicting values affect only that type of energy.
 
 Importance sets the base score. Effort slightly favors easier tasks. A recognized finish time adds urgency, with a larger bonus for difficult tasks with many steps. Date-only values add no urgency. Missing ratings and step counts default to 5 and missing duration defaults to one hour. At least one valid rating, duration or step count is required for a score.
 
@@ -41,16 +41,16 @@ npm ci
 npm run build
 ```
 
-The JavaScript build combines the source files and the two-paragraph guide. It creates both `dist/todoist-priority.user.js` and `dist/todoist-priority.zip`. Only the userscript and its Tampermonkey options go into the ZIP. Run `npm test` to rebuild and run the existing tests. Commit both generated files with source changes so they stay ready to download.
+The JavaScript build combines the source files and the two-paragraph guide. It creates both `dist/todoist-priority.user.js` and `dist/todoist-priority.zip`. Only the userscript and its Tampermonkey options go into the ZIP. Git ignores the generated `dist/` directory. Run `npm test` to rebuild and run the tests.
 
 ## Source files
 
 `src/main.js` connects the five classes. The shared contracts are documented with JSDoc in `src/interfaces.js`.
 
-| File | Responsibility |
-| --- | --- |
-| RefreshSource.js | Observe page changes and schedule refreshes |
-| TodoistBoard.js | Read task groups and apply CSS order |
-| LabelReader.js | Interpret labels and ranges |
-| PriorityPolicy.js | Calculate the score and urgency bonus |
-| TaskRanker.js | Order scored cards within each group |
+| File              | Responsibility                              |
+| ----------------- | ------------------------------------------- |
+| RefreshSource.js  | Observe page changes and schedule refreshes |
+| TodoistBoard.js   | Read task groups and apply CSS order        |
+| LabelReader.js    | Interpret labels and ranges                 |
+| PriorityPolicy.js | Calculate the score and urgency bonus       |
+| TaskRanker.js     | Order scored cards within each group        |
