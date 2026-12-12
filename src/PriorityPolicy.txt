@@ -1,0 +1,135 @@
+Todoist task ordering
+Business rules for PriorityPolicy.evaluate(card, factors, now)
+
+What comes first
+----------------
+1. An unfinished task at or past its finish time outranks every task with
+   time left, even with %i0 or no ratings at all. Partial progress does
+   not satisfy a deadline. Only completion takes the task out of the queue.
+2. Among overdue tasks, the earliest missed deadline always comes first.
+   Compare exact finish times, even within the same minute. Only when
+   those times match can the combined score break the tie.
+3. Before the deadline, raise priority as the time available shrinks.
+   The minimum remaining duration sets the length of the linear window.
+4. Keep unfinished work without a deadline eligible every day. Never
+   invent a deadline just because a task has been open for a long time.
+
+The policy orders visible open tasks within each Todoist list or column.
+It cannot guarantee completion, reserve time or make an absent card appear
+in tomorrow's view. It must make a missed deadline impossible to hide
+behind a higher personal rating. Use the same clock reading for all cards.
+
+Deadlines and available time
+----------------------------
+Use finishBy as the hard cutoff. Keep support for a timed due date and
+the explicit %by_2027-01-30_1430 override. Every open card gets a range.
+A hard ISO date-only deadline expires at the following local midnight.
+A date-only scheduled session does not create a deadline. The policy tracks
+the earliest future cutoff across all groups during each refresh.
+
+Persistent work
+---------------
+Treat work that spans several days as one open task. For example, 150 to
+500 hours of meeting people can span months. A 30-minute conversation is
+a session. Finishing that session leaves the larger goal open.
+
+Carry the remaining estimate and original deadline forward. Subtract only
+confirmed work from both endpoints, with a floor of zero. If the user
+supplies a new remaining estimate, use it directly. Never deduct time
+twice or assume that a day passing means a day of progress. If the estimate
+runs out while the task is still open, request a new estimate and keep it
+eligible. Apply the same overdue rule even if only one step remains.
+
+Use the full remaining hours for deadlines. For undated work, limit the
+effort penalty to one day's work so a 500-hour goal stays competitive.
+Persistence changes how work carries over. It gives no automatic overdue
+status. A range that might span days stays intact even if its low end fits
+today. The current script has no progress log. Until one exists, treat
+%t as the user's current remaining estimate on each refresh.
+
+Estimates and uncertainty
+-------------------------
+Keep the user's importance, difficulty, mental energy and physical energy
+on their existing 0 to 10 scales. Preserve both ends of a range on every
+factor. Preserve zero. Convert minutes to hours before scoring.
+
+  %t30m        0.5 to 0.5 hours
+  %t150-500h   150 to 500 hours
+  %s1          1 to 3 steps
+  %s5          3 to 7 steps
+  %s10         8 to 12 steps
+  %s4-8        4 to 8 steps, already specified by the user
+
+For a single step estimate, allow two levels either way, with a floor of
+one and no ceiling of ten. Treat an explicit range as the user's own bounds
+and apply no second expansion. If reality could be S1 through S10, enter
+%s1-10. The bounds describe the estimates supplied, not every surprise that
+could occur. Revise them when new steps become known.
+
+For missing or conflicting labels use fixed estimates of 5 for ratings,
+5 for steps and 4 hours for duration, halfway through an eight-hour day.
+Only a user-supplied single step count receives the two-step allowance.
+A card with no deadline and no valid labels scores [3, 3].
+
+Scoring and pseudocode
+----------------------
+Each component returns a range. A fixed contribution has equal endpoints.
+Only the ranker computes a midpoint, and only to compare tasks.
+
+function evaluate(card, factors, now)
+    apply defaults and expand single step counts
+    importance = importanceRange(factors.importance)
+    mental = energyRange(factors.mental)
+    physical = energyRange(factors.physical)
+    workload = workloadRange(factors, card.finishBy)
+    deadline = deadlineRange(card.finishBy, factors.hours.min, now)
+    ranges = [importance, mental, physical, workload, deadline]
+    return { id, scoreRange = [sum of minima, sum of maxima] }
+
+Importance contributes rating / 10. Mental and physical energy each add
+(10 - cost) / 10. The highest cost produces the lowest contribution.
+
+For undated work, add the following three ranges. Use the higher input
+for the lower score and the lower input for the higher score.
+    difficulty    1 - difficulty / 10
+    steps         5 / (5 + steps)
+    duration      1 - min(hours / 8, 1)
+
+For dated work, combine those three inputs once. Use their minima for the
+lower score and their maxima for the higher score.
+    lead = hours + (difficulty + steps) / 4
+    workload = lead / (lead + 8)
+
+function deadlineRange(finishBy, minimumHours, now)
+    if finishBy is missing
+        return [0, 0]
+    hoursLeft = hoursBetween(now, finishBy)
+    if hoursLeft > 0
+        record the earliest upcoming cutoff for this refresh
+        window = max(minimumHours, 1 minute)
+        return fixed(6 + 20 * max(0, 1 - hoursLeft / window))
+    doublings = min(-hoursLeft / 24, 32)
+    return fixed(6 + 20 * 2^doublings)
+
+For %t2-5h the deadline component is 6 two hours before, 16 one hour before,
+26 at the cutoff, 46 one day later and 86 two days later. The exponential
+term stops after 32 doublings to preserve precision. Missed deadlines
+still sort by exact time. Preserve original order on a complete tie.
+
+Examples to verify
+------------------
+* An overdue %i0 beats a future %i10, even if the latter cannot fit.
+* A card with just a finish time is ranked. At the cutoff it jumps ahead
+  of all upcoming cards. A card already two minutes late stays ahead of it.
+* At noon, a %t1h %i0 task due 30 seconds ago comes before a %t6h %i10
+  task due 29 seconds ago. Both were due in the same minute.
+* For identical missed deadlines, the higher score wins. If the scores
+  also match, preserve the original order.
+* After two confirmed hours, %t150-500h becomes 148 to 498 hours remaining.
+  Reopening the board tomorrow leaves that estimate unchanged.
+* An undated %s10 uses 8 and 12. The larger value gives fewer points.
+  With a deadline it gives more lead time. Test both directions.
+* For an undated %t150-500h %s10 with default ratings and an eight-hour
+  day, personal importance and energy give 1.5 points, difficulty gives
+  0.5 and duration gives 0. The score ranges from 2 + 5/17 to 2 + 5/13.
+  The midpoint is about 2.33937. With no progress it is the same tomorrow.
