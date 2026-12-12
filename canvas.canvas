@@ -1,0 +1,171 @@
+{
+  "nodes": [
+    {
+      "id": "000078ed125c0100",
+      "type": "group",
+      "x": -40,
+      "y": -40,
+      "width": 680,
+      "height": 1880,
+      "label": "Todoist  /  Tampermonkey  ·  Proposed interfaces"
+    },
+    {
+      "id": "000078ed125c0101",
+      "type": "group",
+      "x": 745,
+      "y": -40,
+      "width": 680,
+      "height": 1880,
+      "label": "Task data and ordering  ·  Proposed interfaces"
+    },
+    {
+      "id": "000078ed125c0102",
+      "type": "group",
+      "x": 1530,
+      "y": -40,
+      "width": 680,
+      "height": 1880,
+      "label": "Priority calculation  ·  Proposed interfaces"
+    },
+    {
+      "id": "000078ed125c0103",
+      "type": "text",
+      "text": "### 01  ·  When to refresh\n\n```ts\ninterface RefreshSource {\n  watch(refresh: () => void): () => void\n}\n```\n\nRead the board on startup, after user edits or navigation, and as time passes. Ignore changes caused by our own reorder. The returned function stops updates.",
+      "x": 0,
+      "y": 0,
+      "width": 600,
+      "height": 550
+    },
+    {
+      "id": "000078ed125c0104",
+      "type": "text",
+      "text": "### 02  ·  Read the current view\n\n```ts\ntype Card = {\n  id: string\n  labels: readonly string[]\n  finishBy: Date | null\n}\n\ntype Group = {\n  id: string\n  cards: readonly Card[]\n}\n\ninterface TodoistView {\n  getGroups(): readonly Group[]\n}\n```\n\nEach group holds visible sibling cards in display order. Keep different columns and parents separate. Use only a known finish time for urgency.",
+      "x": 785,
+      "y": 0,
+      "width": 600,
+      "height": 550
+    },
+    {
+      "id": "000078ed125c0105",
+      "type": "text",
+      "text": "### 03  ·  Interpret the labels\n\n```ts\ntype Rating = 0|1|2|3|4|5|6|7|8|9|10\ntype Estimate = { min: number; max: number }\n\ntype Factors = {\n  importance: Rating | null\n  difficulty: Rating | null\n  mental: Rating | null\n  physical: Rating | null\n  hours: Estimate | null\n  steps: Estimate | null\n}\n\ninterface LabelReader {\n  parse(labels: readonly string[]): Factors\n}\n```\n\nRatings run from 0 to 10. Preserve zero. Treat missing, invalid or conflicting values as unknown. Ignore unrelated labels.",
+      "x": 1570,
+      "y": 0,
+      "width": 600,
+      "height": 550
+    },
+    {
+      "id": "000078ed125c0106",
+      "type": "text",
+      "text": "### 04  ·  Compute priority\n\n```ts\ntype Assessment = {\n  id: string\n  score: number | null\n}\n\ninterface PriorityPolicy {\n  evaluate(\n    card: Card,\n    factors: Factors,\n    now: Date\n  ): Assessment\n}\n```\n\nKeep personal importance fixed. Recalculate priority using the time left and estimated work. The formula, weights and treatment of uncertainty are still open.",
+      "x": 1570,
+      "y": 740,
+      "width": 600,
+      "height": 550
+    },
+    {
+      "id": "000078ed125c0107",
+      "type": "text",
+      "text": "### 05  ·  Order one group\n\n```ts\ntype Order = {\n  groupId: string\n  cardIds: readonly string[]\n}\n\ninterface TaskRanker {\n  rank(\n    group: Group,\n    assessments: readonly Assessment[]\n  ): Order\n}\n```\n\nPut higher scores first. Preserve the order of ties. Leave unscored cards in their slots. Return every original ID exactly once.",
+      "x": 785,
+      "y": 740,
+      "width": 600,
+      "height": 550
+    },
+    {
+      "id": "000078ed125c0108",
+      "type": "text",
+      "text": "### 06  ·  Show the result\n\n```ts\ntype Outcome =\n  | \"applied\"\n  | \"unchanged\"\n  | \"viewChanged\"\n\ninterface BoardDisplay {\n  applyOrder(\n    original: Group,\n    next: Order\n  ): Outcome\n}\n```\n\nChange the visible order only. Keep Todoist’s cards, labels and controls intact. If the view changed during scoring, read it again before applying an order.",
+      "x": 0,
+      "y": 740,
+      "width": 600,
+      "height": 550
+    },
+    {
+      "id": "000078ed125c0109",
+      "type": "text",
+      "text": "### A  ·  Gym and iCert\n\n**Gym**   `%i10 %d2 %m2 %p8 %s2`\n\n**iCert**   `%i4 %d5-7 %m8 %p1 %s10`\n\n`i` importance · `d` difficulty · `m` mental energy · `p` physical energy · `s` steps. iCert’s difficulty stays a range. Hours are unknown.",
+      "x": 0,
+      "y": 1480,
+      "width": 600,
+      "height": 310,
+      "color": "4"
+    },
+    {
+      "id": "000078ed125c010a",
+      "type": "text",
+      "text": "### B  ·  Estimate the next session\n\nFor Liikluslab, rate the session you plan to do today. Keep the larger project estimate on the parent task.\n\n`%t0.5h` means 30 minutes. `%s4-8` means four to eight steps. For a single value, `min` and `max` are equal. Omit `%t` when time is unknown.",
+      "x": 785,
+      "y": 1480,
+      "width": 600,
+      "height": 310,
+      "color": "4"
+    },
+    {
+      "id": "000078ed125c010b",
+      "type": "text",
+      "text": "### C  ·  Two hours left\n\nTake a large, difficult task with `%i2`. Evaluate it twice with the same finish time, first a day ahead and then two hours ahead.\n\nThe second score should rise while `%i2` stays unchanged. The exact increase depends on the formula.",
+      "x": 1570,
+      "y": 1480,
+      "width": 600,
+      "height": 310,
+      "color": "4"
+    }
+  ],
+  "edges": [
+    {
+      "id": "000078ed125c0164",
+      "fromNode": "000078ed125c0103",
+      "fromSide": "right",
+      "toNode": "000078ed125c0104",
+      "toSide": "left",
+      "color": "2",
+      "label": "refresh view"
+    },
+    {
+      "id": "000078ed125c0165",
+      "fromNode": "000078ed125c0104",
+      "fromSide": "right",
+      "toNode": "000078ed125c0105",
+      "toSide": "left",
+      "color": "5",
+      "label": "card labels"
+    },
+    {
+      "id": "000078ed125c0166",
+      "fromNode": "000078ed125c0105",
+      "fromSide": "bottom",
+      "toNode": "000078ed125c0106",
+      "toSide": "top",
+      "color": "5",
+      "label": "factors + original card"
+    },
+    {
+      "id": "000078ed125c0167",
+      "fromNode": "000078ed125c0106",
+      "fromSide": "left",
+      "toNode": "000078ed125c0107",
+      "toSide": "right",
+      "color": "6",
+      "label": "scores by ID"
+    },
+    {
+      "id": "000078ed125c0168",
+      "fromNode": "000078ed125c0107",
+      "fromSide": "left",
+      "toNode": "000078ed125c0108",
+      "toSide": "right",
+      "color": "4",
+      "label": "ordered IDs"
+    },
+    {
+      "id": "000078ed125c0169",
+      "fromNode": "000078ed125c0108",
+      "fromSide": "top",
+      "toNode": "000078ed125c0103",
+      "toSide": "bottom",
+      "color": "2",
+      "label": "view changed · retry"
+    }
+  ]
+}
