@@ -1,4 +1,5 @@
 /** @import * as Contracts from './interfaces.js' */
+import { currentTime } from "./currentTime.js";
 
 /**
  * @implements {Contracts.TodoistView}
@@ -39,7 +40,7 @@ export class TodoistBoard {
         '[data-testid*="deadline"]',
         '[data-testid*="task-date"]',
     ].join(",");
-    getGroups() {
+    getGroups(now = currentTime()) {
         this.#snapshots.clear();
         const groups = [];
         for (const [parent, rows] of this.#groupRows()) {
@@ -51,7 +52,7 @@ export class TodoistBoard {
                 });
                 continue;
             }
-            groups.push(this.#readGroup(parent, rows));
+            groups.push(this.#readGroup(parent, rows, now));
         }
         for (const id of this.#styles.keys()) {
             if (!this.#snapshots.has(id)) this.#clearOrder(id);
@@ -151,6 +152,7 @@ export class TodoistBoard {
             )
                 continue;
             if (task.parentElement?.closest(this.#taskSelector)) continue;
+            if (this.#isCompleted(task)) continue;
             const row = this.#getRow(task);
             const parent = row.parentElement;
             if (!parent || parent === document.body) continue;
@@ -159,6 +161,15 @@ export class TodoistBoard {
             groups.set(parent, rows);
         }
         return groups;
+    }
+
+    #isCompleted(task) {
+        if (task.matches('[data-completed="true"], .task_list_item--completed'))
+            return true;
+        const checked = task.querySelector(
+            '[role="checkbox"][aria-checked="true"], .task_checkbox[aria-checked="true"], [data-action-hint="task-uncomplete"]',
+        );
+        return checked !== null && this.#belongsTo(task, checked);
     }
 
     #skipReason(parent, rows) {
@@ -192,7 +203,7 @@ export class TodoistBoard {
         return null;
     }
 
-    #readGroup(parent, rows) {
+    #readGroup(parent, rows, now) {
         const id = this.#keyOf(parent);
         const children = [...parent.children];
         const cards = [];
@@ -201,7 +212,7 @@ export class TodoistBoard {
             const task = rows.get(row);
             if (!task) continue;
             const labels = this.#readLabels(task);
-            const finishBy = this.#readFinishBy(task, labels);
+            const finishBy = this.#readFinishBy(task, labels, now);
             cards.push({ id: this.#keyOf(row), labels, finishBy });
         }
         this.#snapshots.set(id, { parent, children });
@@ -251,7 +262,7 @@ export class TodoistBoard {
         }
     }
 
-    #readFinishBy(task, labels) {
+    #readFinishBy(task, labels, now) {
         const deadlines = labels.filter((label) =>
             /^by_\d{4}-\d\d-\d\d_\d{4}$/.test(label),
         );
@@ -260,28 +271,73 @@ export class TodoistBoard {
             const [, day, time] = deadlines[0].split("_");
             return this.#parseTime(
                 `${day}T${time.slice(0, 2)}:${time.slice(2)}`,
+                now,
             );
         }
+        return this.#boardDeadline(task, now);
+    }
+
+    #boardDeadline(task, now) {
+        // A scheduled session can appear before the real deadline in the DOM.
+        const hard = this.#parseDeadline(task.dataset.deadline, now);
+        return hard ?? this.#findDate(task, now);
+    }
+
+    #findDate(task, now) {
+        let due =
+            this.#parseTime(task.dataset.dueDatetime, now) ??
+            this.#parseTime(task.dataset.dueDate, now);
         for (const node of task.querySelectorAll(this.#timeSelector)) {
             if (!this.#belongsTo(task, node)) continue;
-            const values = [
-                node.dataset.dueDatetime,
-                node.dataset.deadline,
-                node.dataset.dueDate,
-                node.getAttribute("datetime"),
-                node.getAttribute("aria-label"),
-                node.title,
-                node.textContent,
-            ];
-            for (const value of values) {
-                const date = this.#parseTime(value);
-                if (date) return date;
+            const deadline = this.#parseDeadline(node.dataset.deadline, now);
+            if (deadline) return deadline;
+            const marked = node.closest(
+                '[data-testid*="deadline"], [data-deadline]',
+            );
+            const isDeadline = marked && marked !== task;
+            if (!isDeadline) {
+                due ??= this.#nodeTime(node, now, false);
+                continue;
             }
+            const date = this.#nodeTime(node, now, true);
+            if (date) return date;
+        }
+        return due;
+    }
+
+    #nodeTime(node, now, hardDeadline) {
+        const values = [
+            node.dataset.dueDatetime,
+            node.dataset.dueDate,
+            node.getAttribute("datetime"),
+            node.getAttribute("aria-label"),
+            node.title,
+            node.textContent,
+        ];
+        for (const value of values) {
+            const date = hardDeadline
+                ? this.#parseDeadline(value, now)
+                : this.#parseTime(value, now);
+            if (date) return date;
         }
         return null;
     }
 
-    #parseTime(text) {
+    #parseDeadline(text, now) {
+        if (!text) return null;
+        const timed = this.#parseTime(text, now);
+        if (timed) return timed;
+        const day = text.trim();
+        if (!/^\d{4}-\d\d-\d\d$/.test(day)) return null;
+        const date = new Date(`${day}T00:00`);
+        if (Number.isNaN(date.getTime())) return null;
+        if (date.getDate() !== Number(day.slice(-2))) return null;
+        // Advance the local calendar day even across a daylight saving change.
+        date.setDate(date.getDate() + 1);
+        return date;
+    }
+
+    #parseTime(text, now) {
         if (!text) return null;
         const iso = text
             .trim()
@@ -300,7 +356,7 @@ export class TodoistBoard {
         let h = Number(hour);
         if (h > 23 || Number(minute) > 59) return null;
         if (suffix) h = (h % 12) + (suffix.toLowerCase() === "pm" ? 12 : 0);
-        const date = new Date();
+        const date = new Date(now);
         const offset = { today: 0, tomorrow: 1, yesterday: -1 };
         date.setDate(date.getDate() + offset[day.toLowerCase()]);
         date.setHours(h, Number(minute), 0, 0);

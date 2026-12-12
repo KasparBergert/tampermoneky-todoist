@@ -9,12 +9,11 @@ function main() {
     const source = new RefreshSource();
     const board = new TodoistBoard();
     const reader = new LabelReader();
-    const policy = new PriorityPolicy();
     const ranker = new TaskRanker();
-    function refresh() {
-        const now = new Date();
+    function refresh(now) {
+        const policy = new PriorityPolicy();
 
-        for (const group of board.getGroups()) {
+        for (const group of board.getGroups(now)) {
             const assessments = [];
 
             for (const card of group.cards) {
@@ -28,14 +27,12 @@ function main() {
                 console.info("[Todoist priority] 4/6 Priority", {
                     card: card.id,
                     finishBy: card.finishBy,
-                    score:
-                        assessment.score ??
-                        "Unscored — no valid priority labels",
+                    scoreRange: assessment.scoreRange,
                 });
                 assessments.push(assessment);
             }
 
-            const order = ranker.rank(group, assessments);
+            const order = ranker.rank(group, assessments, now);
             console.info("[Todoist priority] 5/6 Ranked cards", {
                 group: group.id,
                 original: group.cards.map((card) => card.id),
@@ -47,8 +44,9 @@ function main() {
                 outcome,
             });
 
-            if (outcome === "viewChanged") return;
+            if (outcome === "viewChanged") break;
         }
+        return policy.nextRefreshAt;
     }
     return source.watch(refresh);
 }

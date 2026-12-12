@@ -30,7 +30,7 @@
     {
       "id": "000078ed125c0103",
       "type": "text",
-      "text": "### 01  ·  When to refresh\n\n```ts\ninterface RefreshSource {\n  watch(refresh: () => void): () => void\n}\n```\n\nRead the board on startup, after user edits or navigation, and as time passes. Ignore changes caused by our own reorder. The returned function stops updates.",
+      "text": "### 01  ·  When to refresh\n\n```ts\ninterface RefreshSource {\n  watch(refresh: (now: Date) => number): () => void\n}\n```\n\nRead the board on startup, after user edits or navigation, and as time passes. Ignore changes caused by our own reorder. The returned function stops updates.",
       "x": 0,
       "y": 0,
       "width": 600,
@@ -39,7 +39,7 @@
     {
       "id": "000078ed125c0104",
       "type": "text",
-      "text": "### 02  ·  Read the current view\n\n```ts\ntype Card = {\n  id: string\n  labels: readonly string[]\n  finishBy: Date | null\n}\n\ntype Group = {\n  id: string\n  cards: readonly Card[]\n}\n\ninterface TodoistView {\n  getGroups(): readonly Group[]\n}\n```\n\nEach group holds visible sibling cards in display order. Keep different columns and parents separate. Use only a known finish time for urgency.",
+      "text": "### 02  ·  Read the current view\n\n```ts\ntype Card = {\n  id: string\n  labels: readonly string[]\n  finishBy: Date | null\n}\n\ntype Group = {\n  id: string\n  cards: readonly Card[]\n}\n\ninterface TodoistView {\n  getGroups(now?: Date): readonly Group[]\n}\n```\n\nEach group holds visible sibling cards in display order. Keep different columns and parents separate. Use only a known finish time for urgency.",
       "x": 785,
       "y": 0,
       "width": 600,
@@ -48,7 +48,7 @@
     {
       "id": "000078ed125c0105",
       "type": "text",
-      "text": "### 03  ·  Interpret the labels\n\n```ts\ntype Rating = 0|1|2|3|4|5|6|7|8|9|10\ntype Estimate = { min: number; max: number }\n\ntype Factors = {\n  importance: Rating | null\n  difficulty: Rating | null\n  mental: Rating | null\n  physical: Rating | null\n  hours: Estimate | null\n  steps: Estimate | null\n}\n\ninterface LabelReader {\n  parse(labels: readonly string[]): Factors\n}\n```\n\nRatings run from 0 to 10. Preserve zero. Treat missing, invalid or conflicting values as unknown. Ignore unrelated labels.",
+      "text": "### 03  ·  Interpret the labels\n\n```ts\ntype Rating = 0|1|2|3|4|5|6|7|8|9|10\ntype Estimate = { min: number; max: number }\n\ntype Level = Rating | Estimate | null\n\ntype Factors = {\n  importance: Level\n  difficulty: Level\n  energy: {mental: Level, physical: Level} | null\n  hours: Estimate | null\n  steps: number | Estimate | null\n}\n\ninterface LabelReader {\n  parse(labels: readonly string[]): Factors\n}\n```\n\nRatings run from 0 to 10. Preserve zero. Treat missing, invalid or conflicting values as unknown. Ignore unrelated labels.",
       "x": 1570,
       "y": 0,
       "width": 600,
@@ -57,7 +57,7 @@
     {
       "id": "000078ed125c0106",
       "type": "text",
-      "text": "### 04  ·  Compute priority\n\n```ts\ntype Assessment = {\n  id: string\n  score: number | null\n}\n\ninterface PriorityPolicy {\n  evaluate(\n    card: Card,\n    factors: Factors,\n    now: Date\n  ): Assessment\n}\n```\n\nKeep personal importance fixed. Recalculate priority using the time left and estimated work. The formula, weights and treatment of uncertainty are still open.",
+      "text": "### 04  ·  Compute priority\n\n```ts\ntype Assessment = {\n  id: string\n  scoreRange: Estimate\n}\n\ninterface PriorityPolicy {\n  nextRefreshAt: number\n  evaluate(\n    card: Card,\n    factors: Factors,\n    now?: Date\n  ): Assessment\n}\n```\n\nKeep personal importance fixed. Recalculate priority using the time left and estimated work. Add lower and upper bounds separately. Missing inputs get midpoint defaults.",
       "x": 1570,
       "y": 740,
       "width": 600,
@@ -66,7 +66,7 @@
     {
       "id": "000078ed125c0107",
       "type": "text",
-      "text": "### 05  ·  Order one group\n\n```ts\ntype Order = {\n  groupId: string\n  cardIds: readonly string[]\n}\n\ninterface TaskRanker {\n  rank(\n    group: Group,\n    assessments: readonly Assessment[]\n  ): Order\n}\n```\n\nPut higher scores first. Preserve the order of ties. Leave unscored cards in their slots. Return every original ID exactly once.",
+      "text": "### 05  ·  Order one group\n\n```ts\ntype Order = {\n  groupId: string\n  cardIds: readonly string[]\n}\n\ninterface TaskRanker {\n  rank(\n    group: Group,\n    assessments: readonly Assessment[],\n    now?: Date\n  ): Order\n}\n```\n\nSort missed deadlines oldest first, then compare range midpoints. Preserve ties. Return every original ID exactly once.",
       "x": 785,
       "y": 740,
       "width": 600,

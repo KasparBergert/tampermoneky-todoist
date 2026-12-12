@@ -11,7 +11,7 @@ export class LabelReader {
             difficulty: this.#rating(this.#single(entries.d)),
             energy: this.#energy(entries.e),
             hours: this.#duration(this.#single(entries.t)),
-            steps: this.#range(this.#single(entries.s), true),
+            steps: this.#level(this.#single(entries.s)),
         };
     }
 
@@ -71,10 +71,15 @@ export class LabelReader {
         return { min, max };
     }
 
-    #rating(text) {
+    #level(text, limit = Number.MAX_SAFE_INTEGER) {
         const range = this.#range(text, true);
-        if (!range || range.max > 10) return null;
-        return Math.round((range.min + range.max) / 2);
+        if (!range || range.max > limit) return null;
+        // A single step count allows uncertainty, an explicit s5-5 is fixed.
+        return text.includes("-") ? range : range.min;
+    }
+
+    #rating(text) {
+        return this.#level(text, 10);
     }
 
     #duration(text) {

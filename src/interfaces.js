@@ -3,22 +3,23 @@
  * @typedef {{id: string, labels: string[], finishBy: Date|null}} Card
  * @typedef {{id: string, cards: Card[]}} Group
  * @typedef {{min: number, max: number}} Estimate
- * @typedef {{mental: number|null, physical: number|null}} Energy
+ * @typedef {number|Estimate|null} Level
+ * @typedef {{mental: Level, physical: Level}} Energy
  * @typedef {object} Factors
- * @property {number|null} importance
- * @property {number|null} difficulty
+ * @property {Level} importance
+ * @property {Level} difficulty
  * @property {Energy|null} energy
  * @property {Estimate|null} hours
- * @property {Estimate|null} steps
- * @typedef {{id: string, score: number|null}} Assessment
+ * @property {Level} steps
+ * @typedef {{id: string, scoreRange: Estimate}} Assessment
  * @typedef {{groupId: string, cardIds: string[]}} Order
  * @typedef {'applied'|'unchanged'|'viewChanged'} Outcome
  *
- * @typedef {{watch: (refresh: () => void) => () => void}} RefreshSource
- * @typedef {{getGroups: () => Group[]}} TodoistView
+ * @typedef {{watch: (refresh: (now: Date) => number) => () => void}} RefreshSource
+ * @typedef {{getGroups: (now?: Date) => Group[]}} TodoistView
  * @typedef {{parse: (labels: string[]) => Factors}} LabelReader
- * @typedef {{evaluate: (card: Card, factors: Factors, now: Date) => Assessment}} PriorityPolicy
- * @typedef {{rank: (group: Group, assessments: Assessment[]) => Order}} TaskRanker
+ * @typedef {{nextRefreshAt: number, evaluate: (card: Card, factors: Factors, now?: Date) => Assessment}} PriorityPolicy
+ * @typedef {{rank: (group: Group, assessments: Assessment[], now?: Date) => Order}} TaskRanker
  * @typedef {{applyOrder: (original: Group, next: Order) => Outcome}} BoardDisplay
  */
 export {};

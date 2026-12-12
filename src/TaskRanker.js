@@ -1,27 +1,30 @@
 /** @import * as Contracts from './interfaces.js' */
+import { currentTime } from "./currentTime.js";
 
-/**
- * @implements {Contracts.TaskRanker}
- */
+function midpoint(range) {
+    return (range.min + range.max) / 2;
+}
+
+/** @implements {Contracts.TaskRanker} */
 export class TaskRanker {
-    rank(group, assessments) {
-        const scores = new Map(
-            assessments.map((item) => [item.id, item.score]),
+    rank(group, assessments, now = currentTime()) {
+        const ranges = new Map(
+            assessments.map((item) => [item.id, item.scoreRange]),
         );
-        const cardIds = group.cards.map((card) => card.id);
-        const ranked = [];
-        const slots = [];
-        for (const [index, id] of cardIds.entries()) {
-            const score = scores.get(id);
-            if (score == null) continue;
-            slots.push(index);
-            ranked.push({ id, score });
-        }
-        // Stable sort preserves the original display order for equal scores.
-        ranked.sort((a, b) => b.score - a.score);
-        for (const [index, slot] of slots.entries()) {
-            cardIds[slot] = ranked[index].id;
-        }
-        return { groupId: group.id, cardIds };
+        const cards = [...group.cards];
+        cards.sort((a, b) => {
+            // Earlier missed deadlines take precedence over every score.
+            const first = this.#missedDeadline(a, now);
+            const second = this.#missedDeadline(b, now);
+            if (first !== second) return first - second;
+
+            return midpoint(ranges.get(b.id)) - midpoint(ranges.get(a.id));
+        });
+        return { groupId: group.id, cardIds: cards.map((card) => card.id) };
+    }
+
+    #missedDeadline(card, now) {
+        if (!card.finishBy || card.finishBy > now) return Infinity;
+        return card.finishBy.getTime();
     }
 }
