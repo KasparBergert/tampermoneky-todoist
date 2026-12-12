@@ -1,6 +1,6 @@
 {
     "name": "todoist-personal-priority",
-    "version": "1.2.1",
+    "version": "1.2.3",
     "private": true,
     "type": "module",
     "scripts": {
@@ -10,6 +10,7 @@
     "devDependencies": {
         "@biomejs/biome": "2.6.10",
         "esbuild": "0.28.1",
-        "fflate": "0.8.3"
+        "fflate": "0.8.3",
+        "jsdom": "29.1.1"
     }
 }

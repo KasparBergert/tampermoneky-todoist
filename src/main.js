@@ -1,8 +1,8 @@
 import { LabelReader } from "./LabelReader.js";
 import { PriorityPolicy } from "./PriorityPolicy.js";
-import { RefreshSource } from "./RefreshSource.js";
+import { RefreshSource } from "./refresh/RefreshSource.js";
 import { TaskRanker } from "./TaskRanker.js";
-import { TodoistBoard } from "./TodoistBoard.js";
+import { TodoistBoard } from "./TodoistBoard/TodoistBoard.js";
 
 function main() {
     console.info("[Todoist priority] Script loaded");
@@ -10,6 +10,9 @@ function main() {
     const board = new TodoistBoard();
     const reader = new LabelReader();
     const ranker = new TaskRanker();
+
+    // Rank each visible group using one clock reading.
+    // Return the earliest future cutoff or Infinity when none exists.
     function refresh(now) {
         const policy = new PriorityPolicy();
 
@@ -48,7 +51,7 @@ function main() {
         }
         return policy.nextRefreshAt;
     }
-    return source.watch(refresh);
+    return source.watch(refresh, (notify) => board.watchChanges(notify));
 }
 
 main();

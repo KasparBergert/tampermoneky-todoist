@@ -40,8 +40,8 @@ twice or assume that a day passing means a day of progress. If the estimate
 runs out while the task is still open, request a new estimate and keep it
 eligible. Apply the same overdue rule even if only one step remains.
 
-Use the full remaining hours for deadlines. For undated work, limit the
-effort penalty to one day's work so a 500-hour goal stays competitive.
+Use the full minimum duration for deadline pressure. For every task,
+limit the duration penalty to eight hours so long goals stay competitive.
 Persistence changes how work carries over. It gives no automatic overdue
 status. A range that might span days stays intact even if its low end fits
 today. The current script has no progress log. Until one exists, treat
@@ -81,24 +81,24 @@ function evaluate(card, factors, now)
     importance = importanceRange(factors.importance)
     mental = energyRange(factors.mental)
     physical = energyRange(factors.physical)
-    workload = workloadRange(factors, card.finishBy)
+    difficulty = difficultyRange(factors.difficulty)
+    steps = stepsRange(factors.steps)
+    duration = durationRange(factors.hours)
     deadline = deadlineRange(card.finishBy, factors.hours.min, now)
-    ranges = [importance, mental, physical, workload, deadline]
+    ranges = [importance, mental, physical, difficulty, steps, duration, deadline]
     return { id, scoreRange = [sum of minima, sum of maxima] }
 
 Importance contributes rating / 10. Mental and physical energy each add
 (10 - cost) / 10. The highest cost produces the lowest contribution.
 
-For undated work, add the following three ranges. Use the higher input
+For every task, add the following three ranges. Use the higher input
 for the lower score and the lower input for the higher score.
     difficulty    1 - difficulty / 10
     steps         5 / (5 + steps)
     duration      1 - min(hours / 8, 1)
 
-For dated work, combine those three inputs once. Use their minima for the
-lower score and their maxima for the higher score.
-    lead = hours + (difficulty + steps) / 4
-    workload = lead / (lead + 8)
+Adding a deadline shifts both endpoints by the same amount. The workload
+contributions and the width of the score range stay the same.
 
 function deadlineRange(finishBy, minimumHours, now)
     if finishBy is missing
@@ -127,8 +127,8 @@ Examples to verify
   also match, preserve the original order.
 * After two confirmed hours, %t150-500h becomes 148 to 498 hours remaining.
   Reopening the board tomorrow leaves that estimate unchanged.
-* An undated %s10 uses 8 and 12. The larger value gives fewer points.
-  With a deadline it gives more lead time. Test both directions.
+* A task with %s10 uses 8 and 12. The larger value gives fewer points
+  regardless of whether the task has a deadline.
 * For an undated %t150-500h %s10 with default ratings and an eight-hour
   day, personal importance and energy give 1.5 points, difficulty gives
   0.5 and duration gives 0. The score ranges from 2 + 5/17 to 2 + 5/13.

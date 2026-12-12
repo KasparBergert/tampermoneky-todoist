@@ -179,11 +179,27 @@ test("only single step estimates expand by two with a floor of one", () => {
     assert.equal(fixed.scoreRange.min, fixed.scoreRange.max);
 });
 
+test("a deadline adds only its own points to both score bounds", () => {
+    const labels = ["d2-8", "s3-9", "t2-5h"];
+    const base = assess(labels).scoreRange;
+    for (const [hoursLeft, points] of [
+        [10, 6],
+        [1, 16],
+        [0, 26],
+        [-24, 46],
+    ]) {
+        assert.deepEqual(assess(labels, hoursLeft).scoreRange, {
+            min: base.min + points,
+            max: base.max + points,
+        });
+    }
+});
+
 test("combine all bounds before taking the midpoint", () => {
     const labels = ["i1-8", "d2-5", "e1-4m", "e0-9p", "s2-12", "t1-9h"];
     const dated = assess(labels, 10);
-    const low = assess(["i1", "d2", "e4m", "e9p", "s2-2", "t1h"], 10);
-    const high = assess(["i8", "d5", "e1m", "e0p", "s12-12", "t9h"], 10);
+    const low = assess(["i1", "d5", "e4m", "e9p", "s12-12", "t9h"], 10);
+    const high = assess(["i8", "d2", "e1m", "e0p", "s2-2", "t1h"], 10);
     assert.deepEqual(dated.scoreRange, {
         min: low.scoreRange.min,
         max: high.scoreRange.max,

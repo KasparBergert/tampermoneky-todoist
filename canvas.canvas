@@ -30,7 +30,7 @@
     {
       "id": "000078ed125c0103",
       "type": "text",
-      "text": "### 01  ·  When to refresh\n\n```ts\ninterface RefreshSource {\n  watch(refresh: (now: Date) => number): () => void\n}\n```\n\nRead the board on startup, after user edits or navigation, and as time passes. Ignore changes caused by our own reorder. The returned function stops updates.",
+      "text": "### 01  ·  When to refresh\n\n```ts\ntype Subscribe = (notify: () => void) => () => void\ninterface RefreshSource {\n  watch(refresh: (now: Date) => number,\n        subscribe: Subscribe): () => void\n}\n```\n\nRun on startup, after change notifications settle and at scheduled times. The returned function stops updates.",
       "x": 0,
       "y": 0,
       "width": 600,
@@ -39,7 +39,7 @@
     {
       "id": "000078ed125c0104",
       "type": "text",
-      "text": "### 02  ·  Read the current view\n\n```ts\ntype Card = {\n  id: string\n  labels: readonly string[]\n  finishBy: Date | null\n}\n\ntype Group = {\n  id: string\n  cards: readonly Card[]\n}\n\ninterface TodoistView {\n  getGroups(now?: Date): readonly Group[]\n}\n```\n\nEach group holds visible sibling cards in display order. Keep different columns and parents separate. Use only a known finish time for urgency.",
+      "text": "### 02  ·  Read the current view\n\n```ts\ntype Card = {\n  id: string\n  labels: readonly string[]\n  finishBy: Date | null\n}\n\ntype Group = {\n  id: string\n  cards: readonly Card[]\n}\n\ninterface TodoistView {\n  watchChanges: Subscribe\n  getGroups(now?: Date): readonly Group[]\n}\n```\n\nEach group holds visible sibling cards in display order. Keep different columns and parents separate. Use only a known finish time for urgency.",
       "x": 785,
       "y": 0,
       "width": 600,

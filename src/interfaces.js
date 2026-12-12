@@ -15,8 +15,10 @@
  * @typedef {{groupId: string, cardIds: string[]}} Order
  * @typedef {'applied'|'unchanged'|'viewChanged'} Outcome
  *
- * @typedef {{watch: (refresh: (now: Date) => number) => () => void}} RefreshSource
- * @typedef {{getGroups: (now?: Date) => Group[]}} TodoistView
+ * @typedef {(records: MutationRecord[]) => boolean} ChangeFilter
+ * @typedef {(notify: () => void) => () => void} Subscribe
+ * @typedef {{watch: (refresh: (now: Date) => number, subscribe: Subscribe) => () => void}} RefreshSource
+ * @typedef {{getGroups: (now?: Date) => Group[], watchChanges: Subscribe, hasChanges: ChangeFilter}} TodoistView
  * @typedef {{parse: (labels: string[]) => Factors}} LabelReader
  * @typedef {{nextRefreshAt: number, evaluate: (card: Card, factors: Factors, now?: Date) => Assessment}} PriorityPolicy
  * @typedef {{rank: (group: Group, assessments: Assessment[], now?: Date) => Order}} TaskRanker
